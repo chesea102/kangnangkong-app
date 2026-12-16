@@ -5,5 +5,5 @@
 // service_role / secret 키는 절대 여기에 넣지 마세요.
 //
 // 두 값이 비어 있으면 '체험 모드'로 동작해요. (data/seed.json 사용, 기록은 이 기기에만 저장)
-export const SUPABASE_URL = "";
-export const SUPABASE_ANON_KEY = "";
+export const SUPABASE_URL = "https://mijyomfjkumvvuxqinqi.supabase.co";
+export const SUPABASE_ANON_KEY = "sb_publishable_bStnfGexb39klK8lUzhKBA_oynugLfT";

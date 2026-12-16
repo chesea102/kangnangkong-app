@@ -1,5 +1,5 @@
 // 오프라인에서도 앱 화면이 열리도록 기본 파일을 저장해 둬요.
-const CACHE = "kangnangkong-v1";
+const CACHE = "kangnangkong-v2";
 const CORE = ["./", "index.html", "styles.css", "app.js", "config.js", "data/seed.json", "manifest.webmanifest", "icons/icon-192.png"];
 
 self.addEventListener("install", (e) => {

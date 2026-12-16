@@ -597,7 +597,7 @@ async function start() {
   $("#view").innerHTML = `<div class="empty">불러오는 중...</div>`;
   if (ONLINE) {
     try {
-      const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/+esm");
+      const { createClient } = await import("https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.57.4/+esm");
       sb = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
       const { data } = await sb.auth.getSession(); user = data.session?.user || null;
       await loadOnline();
