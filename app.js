@@ -425,7 +425,7 @@ let avq = "";
 function profileView() {
   setTop("우리 아이", false);
   const cand = avq.trim() ? Object.entries(ING).filter(([id, g]) => !profile.avoid.includes(id) && [g.ko, g.en, g.alias].join(" ").toLowerCase().includes(avq.trim().toLowerCase())).slice(0, 8) : [];
-  const account = !ONLINE ? `<div class="note"><span>ⓘ</span><span>체험 모드예요. 프로필과 리뷰는 이 기기에만 저장돼요.</span></div>`
+  const account = !ONLINE ? `<div class="note"><span>ⓘ</span><span>체험 모드예요. 프로필과 리뷰는 이 기기에만 저장돼요.${window.__kbError ? `<br><small>연결 오류: ${esc(window.__kbError)}</small>` : ""}</span></div>`
     : user ? `<div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><div class="brand">로그인됨</div><div style="font-size:14px;overflow-wrap:anywhere">${esc(user.email)}</div></div><button class="chip" id="logout">로그아웃</button></div>`
     : loginBox();
   $("#view").innerHTML = `<div class="wrap">
@@ -610,6 +610,7 @@ async function start() {
     } catch (e) {
       console.error(e);
       ONLINE = false;
+      window.__kbError = String(e && (e.message || e.code || e)).slice(0, 200);
       toast("서버에 연결하지 못해 체험 모드로 보여드려요.");
       await loadSeed(); loadLocalReviews();
     }
