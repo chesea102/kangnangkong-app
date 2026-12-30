@@ -196,7 +196,7 @@ const ingRow = (id, extra = "") => { const g = ING[id]; return `<li><button clas
 // ---------- 화면: 홈 ----------
 let query = "";
 function home() {
-  $("#top").innerHTML = `<div class="brandrow" style="width:100%">${bean(36)}<div><div class="t">강낭콩</div><div class="s">강아지 제품 성분 사전</div></div><span class="mode">${ONLINE ? "베타" : "체험 모드"}</span></div>`;
+  $("#top").innerHTML = `<div class="brandrow" style="width:100%">${bean(36)}<div><div class="t">강낭콩</div><div class="s">우리 아이를 위한 발견</div></div><span class="mode">${ONLINE ? "베타" : "체험 모드"}</span></div>`;
   const q = query.trim().toLowerCase();
   let body;
   if (q) {

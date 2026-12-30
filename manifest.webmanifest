@@ -1,7 +1,7 @@
 {
   "name": "강낭콩 성분 사전",
   "short_name": "강낭콩",
-  "description": "강아지 그루밍 제품의 성분을 확인하고 우리 아이와 잘 맞는지 알려줘요",
+  "description": "우리 아이를 위한 발견, 강낭콩 — 성분-리뷰-쇼핑까지 한번에!",
   "lang": "ko",
   "start_url": "./#home",
   "scope": "./",
