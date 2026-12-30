@@ -149,7 +149,7 @@ function fit(p) {
   if (C.includes("알레르기")) { if (hasF) caution.push("알레르기 체질: 향료가 들어 있어요"); if ((s.roles["식물 추출물"] || 0) >= 5) caution.push(`알레르기 체질: 식물 추출물이 ${s.roles["식물 추출물"]}개로 많아요`); }
   if (C.includes("비듬")) { if (n("피부 보습")) good.push(`비듬에 도움: 보습 성분 ${n("피부 보습")}개`); if (n("세정") >= 5) caution.push(`비듬: 세정 성분이 ${n("세정")}개로 많아요`); }
   const lick = ["물티슈", "발바닥 밤", "영양제"].includes(p.cat);
-  if (lick && mid.length) caution.push(`핥을 수 있는 제품이라 중간 위험 성분도 주의해요: ${mid.length}개 (${nm(mid)})`);
+  if (lick && mid.length) caution.push(`핥을 수 있는 제품이라 중간 위험 성분 ${mid.length}개도 주의해요 (${nm(mid)})`);
   else if (mid.length >= 3) caution.push(`중간 위험 성분이 ${mid.length}개 있어요 (${nm(mid)})`);
   const mg = {}, order = [];
   for (const t of caution) { const i = t.indexOf(": "); const k = i > 0 ? t.slice(i + 2) : t, who = i > 0 ? t.slice(0, i) : ""; if (!mg[k]) { mg[k] = []; order.push(k); } if (who) mg[k].push(who); }
