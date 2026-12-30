@@ -39,7 +39,8 @@ const CONCERNS = ["건성","지성","가려움","알레르기","눈물자국","�
 const ALLERGY = ["향료","식물 추출물","견과류 오일","동물성 단백질","콩 단백질","보존료"];
 const BREEDS = ["비숑 프리제","말티즈","푸들","포메라니안","시츄","치와와","골든 리트리버","믹스","기타"];
 const VERDICT = { avoid:["피하는 게 좋아요","--risk-high"], check:["확인이 필요해요","--risk-mid"], good:["잘 맞을 것 같아요","--risk-low"] };
-const RQ = { "샴푸":[["period","사용 기간",["1주 미만","1~4주","1~3개월","3개월 이상"]],["skin","피부 반응",["좋아짐","변화 없음","나빠짐"]],["scent","향 강도",["약함","보통","강함"]],["lather","거품·헹굼",["쉬움","보통","어려움"]],["coat","털 상태",["엉킴 줄어듦","윤기","변화 없음","푸석해짐"]],["again","재구매 의사",["있음","고민 중","없음"]]] };
+const RQ = { "샴푸":[["period","사용 기간",["1주 미만","1~4주","1~3개월","3개월 이상"]],["skin","피부 반응",["좋아짐","변화 없음","나빠짐"]],["scent","향 강도",["약함","보통","강함"]],["lather","거품·헹굼",["쉬움","보통","어려움"]],["coat","털 상태",["엉킴 줄어듦","윤기","변화 없음","푸석해짐"]],["again","재구매 의사",["있음","고민 중","없음"]]],
+  "물티슈":[["period","사용 기간",["1주 미만","1~4주","1~3개월","3개월 이상"]],["skin","피부 반응",["좋아짐","변화 없음","나빠짐"]],["scent","향 강도",["없음","약함","보통","강함"]],["wet","촉촉함",["건조함","적당함","너무 젖음"]],["thick","두께",["얇음","적당함","두꺼움"]],["again","재구매 의사",["있음","고민 중","없음"]]] };
 const RATE = ["","별로예요","아쉬워요","괜찮아요","좋아요","최고예요"];
 const CATS = [["샴푸",'<path d="M13 4h6v4h-6z"/><path d="M11 12a4 4 0 0 1 4-4h2a4 4 0 0 1 4 4v14a2 2 0 0 1-2 2h-6a2 2 0 0 1-2-2z"/>'],
   ["물티슈",'<rect x="5" y="10" width="22" height="15" rx="3"/><path d="M12 10c1-4 7-4 8 0"/>'],
@@ -147,7 +148,9 @@ function fit(p) {
   if (C.includes("가려움")) { if (n("수렴·진정")) good.push(`가려움에 도움: 수렴·진정 성분 ${n("수렴·진정")}개`); if (hasF) caution.push("가려움: 향료가 들어 있어요"); if (midP.length) caution.push(`가려움: 주의가 필요한 식물 추출물 ${midP.length}개 (${nm(midP)})`); }
   if (C.includes("알레르기")) { if (hasF) caution.push("알레르기 체질: 향료가 들어 있어요"); if ((s.roles["식물 추출물"] || 0) >= 5) caution.push(`알레르기 체질: 식물 추출물이 ${s.roles["식물 추출물"]}개로 많아요`); }
   if (C.includes("비듬")) { if (n("피부 보습")) good.push(`비듬에 도움: 보습 성분 ${n("피부 보습")}개`); if (n("세정") >= 5) caution.push(`비듬: 세정 성분이 ${n("세정")}개로 많아요`); }
-  if (mid.length >= 3) caution.push(`중간 위험 성분이 ${mid.length}개 있어요 (${nm(mid)})`);
+  const lick = ["물티슈", "발바닥 밤", "영양제"].includes(p.cat);
+  if (lick && mid.length) caution.push(`핥을 수 있는 제품이라 중간 위험 성분도 주의해요: ${mid.length}개 (${nm(mid)})`);
+  else if (mid.length >= 3) caution.push(`중간 위험 성분이 ${mid.length}개 있어요 (${nm(mid)})`);
   const mg = {}, order = [];
   for (const t of caution) { const i = t.indexOf(": "); const k = i > 0 ? t.slice(i + 2) : t, who = i > 0 ? t.slice(0, i) : ""; if (!mg[k]) { mg[k] = []; order.push(k); } if (who) mg[k].push(who); }
   const caution2 = order.map((k) => mg[k].length ? `${k} (${mg[k].join("·")})` : k);
@@ -255,7 +258,7 @@ async function product(id, refresh = true) {
 
 // ---------- 리뷰 ----------
 function reviewCard(r, pid) {
-  const qs = RQ["샴푸"];
+  const pc = PRODS.find((x) => x.id === pid)?.cat, qs = RQ[pc] || RQ["샴푸"];
   return `<div class="card" style="padding:14px;display:flex;flex-direction:column;gap:8px">
    <div style="display:flex;justify-content:space-between;align-items:center;gap:8px"><span style="display:inline-flex;gap:2px" aria-label="${r.star}점">${paws(r.star)}</span><span class="brand">${esc(r.date)}</span></div>
    <div class="brand">${esc(r.who)}</div>
