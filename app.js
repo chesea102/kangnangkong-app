@@ -49,7 +49,8 @@ const CATS = [["샴푸",'<path d="M13 4h6v4h-6z"/><path d="M11 12a4 4 0 0 1 4-4h
 // ---------- 작은 도구 ----------
 const $ = (s) => document.querySelector(s);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
-const won = (n) => (n ? Number(n).toLocaleString("ko-KR") + "원" : "가격 정보 없음");
+const won = (n) => (n ? Number(n).toLocaleString("ko-KR") + "원" : "가격 확인 중");
+const volOf = (p) => (p.vol && p.vol !== "확인 필요" ? p.vol : "");
 const pById = (id) => PRODS.find((p) => p.id === id);
 const roleColor = (r) => `var(${ROLE_VAR[r] || "--r8"})`;
 const riskVar = (st) => `var(${(STATUS[st] || STATUS["등급 미정"])[0]})`;
@@ -167,7 +168,7 @@ function productCard(p, plain) {
     <div class="thumb">${bottle()}</div>
     <div class="pinfo"><div class="brand">${esc(p.brand)} · ${esc(p.cat)}</div>
     <div class="pname">${esc(p.name)}</div>
-    <div class="price"><b>${won(p.price)}</b> <small>${esc(p.vol)} · 참고 가격</small>${avg ? ` <small style="color:#D9706B">${paw(true, 14)} ${avg} (${RATINGS[p.id].length})</small>` : ""}</div>
+    <div class="price">${p.price ? `<b>${won(p.price)}</b> ` : ""}<small>${volOf(p) ? esc(volOf(p)) + " · " : ""}${p.price ? "참고 가격" : "가격 확인 중"}</small>${avg ? ` <small style="color:#D9706B">${paw(true, 14)} ${avg} (${RATINGS[p.id].length})</small>` : ""}</div>
     <div class="tags">${fitChip(p)}<span class="tag">성분 ${s.n}개</span>${s.roles["향료"] ? '<span class="tag">향료 포함</span>' : '<span class="tag">무향</span>'}</div>
     ${minibar(s)}</div></button>`;
 }
@@ -212,7 +213,7 @@ async function product(id, refresh = true) {
   const ppm = perVol(p, p.price), revs = REVIEWS[id] || [], f = fit(p), V = VERDICT[f.v];
   const grp = (t, arr, col) => arr.length ? `<div class="fitgrp" style="--dot:var(${col})"><b>${t}</b>${arr.map((x) => `<div>${esc(x)}</div>`).join("")}</div>` : "";
   $("#view").innerHTML = `<div class="wrap">
-   <div class="hero"><div class="thumb">${bottle()}</div><div class="pinfo"><div class="brand">${esc(p.brand)} · ${esc(p.cat)} · ${esc(p.vol)}</div><div class="pname">${esc(p.name)}</div>
+   <div class="hero"><div class="thumb">${bottle()}</div><div class="pinfo"><div class="brand">${esc(p.brand)} · ${esc(p.cat)}${volOf(p) ? " · " + esc(volOf(p)) : ""}</div><div class="pname">${esc(p.name)}</div>
     ${p.cls === "동물용 의약외품" ? `<span class="tag" style="align-self:flex-start;background:var(--review-soft);color:var(--review);font-weight:600">동물용 의약외품</span>` : ""}
     <div class="price"><b>${won(p.price)}</b>${ppm ? ` <small>100ml당 ${ppm.toLocaleString("ko-KR")}원</small>` : ""}</div></div></div>
    <div class="fitcard" style="border-color:var(${V[1]})"><div class="fithead">${avatar(40)}<div style="min-width:0"><div class="brand">${esc(profile.name)}에게는</div><div class="fitv"><i class="dot" style="width:12px;height:12px;background:var(${V[1]})"></i>${V[0]}</div></div></div>
