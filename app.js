@@ -8,6 +8,7 @@ let sb = null;
 let user = null;
 let ING = {};
 let PRODS = [];
+let IMGS = new Set();
 let RATINGS = {};      // productId -> [rating...]
 let REVIEWS = {};      // productId -> [review...] (불러온 것만)
 let MY_REQS = [];
@@ -63,6 +64,7 @@ const perVol = (p, price) => { const v = parseInt(p.vol); return price && v ? Ma
 const bean = (s = 36) => `<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true"><rect width="64" height="64" rx="16" fill="#8ACCEB"/><path d="M24 13c9-5 22-2 27 9 5 12-1 26-14 30-11 3-22-1-25-10-2-7 4-9 8-12 4-4-5-12 4-17z" fill="#fff"/><path d="M27 20c5-2 12-1 15 4" stroke="#8ACCEB" stroke-opacity=".55" stroke-width="3" stroke-linecap="round" fill="none"/></svg>`;
 const dog = (s = 44) => `<svg width="${s}" height="${s}" viewBox="0 0 64 64" aria-hidden="true" style="flex:none"><rect width="64" height="64" rx="16" fill="#BFE3F3"/><ellipse cx="16" cy="32" rx="8" ry="13" fill="#E8E1D9" transform="rotate(14 16 32)"/><ellipse cx="48" cy="32" rx="8" ry="13" fill="#E8E1D9" transform="rotate(-14 48 32)"/><circle cx="25" cy="20" r="7" fill="#fff"/><circle cx="39" cy="20" r="7" fill="#fff"/><circle cx="32" cy="17" r="7" fill="#fff"/><circle cx="32" cy="34" r="16" fill="#fff"/><circle cx="26" cy="32" r="2.4" fill="#2A2522"/><circle cx="38" cy="32" r="2.4" fill="#2A2522"/><ellipse cx="32" cy="39" rx="3.3" ry="2.5" fill="#2A2522"/><path d="M28.5 42.5q3.5 3 7 0" stroke="#2A2522" stroke-width="1.6" fill="none" stroke-linecap="round"/><ellipse cx="22" cy="39" rx="2.6" ry="1.6" fill="#F2B8B5" opacity=".7"/><ellipse cx="42" cy="39" rx="2.6" ry="1.6" fill="#F2B8B5" opacity=".7"/></svg>`;
 const bottle = () => `<svg width="38" height="58" viewBox="0 0 38 58" aria-hidden="true"><rect x="13" y="2" width="12" height="7" rx="2" fill="var(--muted)" opacity=".5"/><rect x="15" y="9" width="8" height="5" fill="var(--muted)" opacity=".35"/><rect x="4" y="14" width="30" height="42" rx="8" fill="var(--line)"/><rect x="9" y="26" width="20" height="16" rx="3" fill="#FFFFFF"/><path d="M15 31c3-2 7-1 8 2 1 3-1 6-4 6-3 1-5-1-5-3 0-2 2-2 2-3s-2-1-1-2z" fill="#2B2230"/></svg>`;
+const thumb = (p) => (IMGS.has(p.id) ? `<img src="img/p/${p.id}.webp" alt="" loading="lazy" style="width:100%;height:100%;object-fit:contain;border-radius:inherit">` : bottle());
 const paw = (on, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 32 32" aria-hidden="true" style="vertical-align:-3px"><g fill="${on ? "#F4A3A0" : "var(--line)"}"><circle cx="7.6" cy="13" r="3.5"/><circle cx="12.8" cy="7.6" r="3.8"/><circle cx="19.2" cy="7.6" r="3.8"/><circle cx="24.4" cy="13" r="3.5"/><path d="M16 15.2c-4.8 0-9.4 4.8-9.4 8.6 0 2.7 2.3 4.2 4.8 3.8 1.8-.3 3-1.1 4.6-1.1s2.8.8 4.6 1.1c2.5.4 4.8-1.1 4.8-3.8 0-3.8-4.6-8.6-9.4-8.6z"/></g>${on ? '<g fill="#fff" opacity=".55"><circle cx="6.6" cy="11.8" r="1"/><circle cx="11.8" cy="6.2" r="1.1"/><circle cx="18.2" cy="6.2" r="1.1"/><circle cx="23.4" cy="11.8" r="1"/></g>' : ""}</svg>`;
 const paws = (n, s = 16) => [1,2,3,4,5].map((i) => paw(i <= n, s)).join("");
 
@@ -165,7 +167,7 @@ const fitChip = (p) => { const f = fit(p), V = VERDICT[f.v]; return `<span class
 function productCard(p, plain) {
   const s = stats(p), avg = avgRating(p.id);
   return `<button class="${plain ? "" : "card "}pcard" data-go="#p-${p.id}">
-    <div class="thumb">${bottle()}</div>
+    <div class="thumb">${thumb(p)}</div>
     <div class="pinfo"><div class="brand">${esc(p.brand)} · ${esc(p.cat)}</div>
     <div class="pname">${esc(p.name)}</div>
     <div class="price">${p.price ? `<b>${won(p.price)}</b> ` : ""}<small>${volOf(p) ? esc(volOf(p)) + " · " : ""}${p.price ? "참고 가격" : "가격 확인 중"}</small>${avg ? ` <small style="color:#D9706B">${paw(true, 14)} ${avg} (${RATINGS[p.id].length})</small>` : ""}</div>
@@ -213,7 +215,7 @@ async function product(id, refresh = true) {
   const ppm = perVol(p, p.price), revs = REVIEWS[id] || [], f = fit(p), V = VERDICT[f.v];
   const grp = (t, arr, col) => arr.length ? `<div class="fitgrp" style="--dot:var(${col})"><b>${t}</b>${arr.map((x) => `<div>${esc(x)}</div>`).join("")}</div>` : "";
   $("#view").innerHTML = `<div class="wrap">
-   <div class="hero"><div class="thumb">${bottle()}</div><div class="pinfo"><div class="brand">${esc(p.brand)} · ${esc(p.cat)}${volOf(p) ? " · " + esc(volOf(p)) : ""}</div><div class="pname">${esc(p.name)}</div>
+   <div class="hero"><div class="thumb">${thumb(p)}</div><div class="pinfo"><div class="brand">${esc(p.brand)} · ${esc(p.cat)}${volOf(p) ? " · " + esc(volOf(p)) : ""}</div><div class="pname">${esc(p.name)}</div>
     ${p.cls === "동물용 의약외품" ? `<span class="tag" style="align-self:flex-start;background:var(--review-soft);color:var(--review);font-weight:600">동물용 의약외품</span>` : ""}
     <div class="price"><b>${won(p.price)}</b>${ppm ? ` <small>100ml당 ${ppm.toLocaleString("ko-KR")}원</small>` : ""}</div></div></div>
    <div class="fitcard" style="border-color:var(${V[1]})"><div class="fithead">${avatar(40)}<div style="min-width:0"><div class="brand">${esc(profile.name)}에게는</div><div class="fitv"><i class="dot" style="width:12px;height:12px;background:var(${V[1]})"></i>${V[0]}</div></div></div>
@@ -280,7 +282,7 @@ function reviewForm(pid) {
   if (!draft || draft.pid !== pid) draft = { pid, star:0, a:{}, text:"" };
   const qs = RQ[p.cat] || RQ["샴푸"], ok = draft.star > 0 && qs.every((q) => draft.a[q[0]]);
   $("#view").innerHTML = `<div class="wrap">
-   <div class="card" style="padding:12px;display:flex;gap:12px;align-items:center"><div class="thumb" style="width:52px;height:64px">${bottle()}</div><div class="pinfo"><div class="brand">${esc(p.brand)}</div><div class="pname" style="font-size:14px">${esc(p.name)}</div></div></div>
+   <div class="card" style="padding:12px;display:flex;gap:12px;align-items:center"><div class="thumb" style="width:52px;height:64px">${thumb(p)}</div><div class="pinfo"><div class="brand">${esc(p.brand)}</div><div class="pname" style="font-size:14px">${esc(p.name)}</div></div></div>
    <div class="card profile" style="cursor:default">${avatar(40)}<div style="min-width:0"><div class="who" style="font-size:14px">${esc(profile.name)}의 리뷰</div><div class="meta">${esc(dogSummary())}</div></div></div>
    <section class="sec" style="text-align:center"><h2 style="justify-content:center">이 제품 어떠셨나요?</h2><div style="display:flex;gap:4px;justify-content:center">${[1,2,3,4,5].map((n) => `<button data-star="${n}" aria-label="${n}점" style="border:0;background:none;padding:2px;line-height:0;cursor:pointer">${paw(n <= draft.star, 46)}</button>`).join("")}</div>
     <div style="margin-top:6px;font-size:14px;font-weight:600;color:${draft.star ? "#D9706B" : "var(--muted)"}">${draft.star ? RATE[draft.star] : "발바닥을 눌러 알려주세요"}</div></section>
@@ -618,6 +620,7 @@ async function start() {
   } else {
     await loadSeed(); loadLocalReviews();
   }
+  try { IMGS = new Set(await (await fetch("data/images.json", { cache: "no-cache" })).json()); } catch (e) {}
   addEventListener("hashchange", route);
   route();
 }
