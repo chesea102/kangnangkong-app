@@ -70,20 +70,23 @@ const paw = (on, s = 18) => `<svg width="${s}" height="${s}" viewBox="0 0 32 32"
 const paws = (n, s = 16) => [1,2,3,4,5].map((i) => paw(i <= n, s)).join("");
 
 // ---------- 프로필 ----------
-let profile = Object.assign({ name:"우리 아이", breed:"비숑 프리제", age:3, concerns:["건성"], allergies:[], avoid:[] }, ls.get("kb-profile", {}));
+let profile = Object.assign({ name:"우리 아이", breed:"비숑 프리제", age:3, concerns:["건성"], allergies:[], avoid:[], using:[] }, ls.get("kb-profile", {}));
 const avatar = (s = 44) => profile.photo ? `<img src="${profile.photo}" alt="" width="${s}" height="${s}" style="width:${s}px;height:${s}px;border-radius:16px;object-fit:cover;flex:none">` : dog(s);
 const dogSummary = () => `${profile.breed} · ${profile.age}살 · ${profile.concerns.join(", ") || "고민 없음"}`;
 async function saveProfile() {
   ls.set("kb-profile", profile);
   if (ONLINE && user) {
-    const { error } = await sb.from("profiles").upsert({ user_id:user.id, dog_name:profile.name, breed:profile.breed, age:profile.age, concerns:profile.concerns, allergies:profile.allergies, avoid_ingredients:profile.avoid, updated_at:new Date().toISOString() });
+    const row = { user_id:user.id, dog_name:profile.name, breed:profile.breed, age:profile.age, concerns:profile.concerns, allergies:profile.allergies, avoid_ingredients:profile.avoid, updated_at:new Date().toISOString() };
+    let { error } = await sb.from("profiles").upsert({ ...row, using_products:profile.using || [], photo:profile.photo || null });
+    if (error) ({ error } = await sb.from("profiles").upsert(row)); // 04_profile_extras.sql 실행 전이면 기본 정보만 저장
     if (error) toast("프로필을 저장하지 못했어요. 잠시 후 다시 시도해 주세요.");
   }
 }
 async function loadProfile() {
   if (!(ONLINE && user)) return;
   const { data } = await sb.from("profiles").select("*").eq("user_id", user.id).maybeSingle();
-  if (data) Object.assign(profile, { name:data.dog_name, breed:data.breed || profile.breed, age:data.age ?? profile.age, concerns:data.concerns || [], allergies:data.allergies || [], avoid:data.avoid_ingredients || [] });
+  if (data) Object.assign(profile, { name:data.dog_name, breed:data.breed || profile.breed, age:data.age ?? profile.age, concerns:data.concerns || [], allergies:data.allergies || [], avoid:data.avoid_ingredients || [], using:data.using_products || profile.using || [], photo:data.photo || profile.photo });
+  if (!data?.photo && data && profile.photo === undefined) delete profile.photo;
   else await saveProfile(); // 처음 로그인: 이 기기에서 쓰던 프로필을 계정에 올려요
   ls.set("kb-profile", profile);
 }
@@ -167,6 +170,16 @@ const riskTag = (st) => { const s = STATUS[st] || STATUS["등급 미정"]; retur
 const riskPill = (st) => { const s = STATUS[st] || STATUS["등급 미정"]; return `<span class="rpill"><i class="dot" style="background:var(${s[0]})"></i>${s[1]}</span>`; };
 const minibar = (s) => `<div class="minibar">${RISKS.filter((r) => s.risk[r]).map((r) => `<i style="flex:${s.risk[r]};background:${riskVar(r)}"></i>`).join("")}</div>`;
 const fitChip = (p) => { const f = fit(p), V = VERDICT[f.v]; return `<span class="fitchip"><i class="dot" style="background:var(${V[1]})"></i>${V[0]}</span>`; };
+const ga = (n) => { const c = n.charCodeAt(n.length - 1); return n + (c >= 0xac00 && c <= 0xd7a3 && (c - 0xac00) % 28 ? "이가" : "가"); };
+const usingList = () => (profile.using || []).map((id) => PRODS.find((p) => p.id === id)).filter(Boolean);
+function usingSec(edit) {
+  const L = usingList();
+  if (!L.length && !edit) return "";
+  const bad = L.filter((p) => fit(p).v === "avoid");
+  return `<section class="sec"><h2>${esc(ga(profile.name))} 지금 쓰는 제품 <span>${L.length}개</span></h2>
+    ${bad.length ? `<div class="note" style="margin-bottom:10px;background:color-mix(in srgb,var(--risk-high) 14%,var(--surface))"><span>!</span><span>${bad.map((p) => esc(p.name)).join(", ")}에 ${esc(profile.name)}에게 피하는 게 좋은 성분이 있어요.</span></div>` : ""}
+    <div style="display:flex;flex-direction:column;gap:10px">${L.map((p) => edit ? `<div style="position:relative">${productCard(p)}<button class="chip" data-unuse="${p.id}" style="position:absolute;top:10px;right:10px">빼기</button></div>` : productCard(p)).join("") || '<span class="brand">아직 없어요. 제품 화면에서 \'지금 쓰는 중\'을 누르거나 아래에서 찾아 추가하세요.</span>'}</div></section>`;
+}
 function productCard(p, plain) {
   const s = stats(p), avg = avgRating(p.id);
   return `<button class="${plain ? "" : "card "}pcard" data-go="#p-${p.id}">
@@ -194,6 +207,7 @@ function home() {
       <section class="sec"><h2>성분 <span>${ig.length}개</span></h2>${ig.length ? `<ul class="ilist">${ig.slice(0, 40).map(([id]) => ingRow(id)).join("")}</ul>` : '<div class="empty card">찾는 성분이 없어요</div>'}</section>`;
   } else {
     body = `<button class="card profile" data-go="#profile">${avatar(44)}<div style="min-width:0"><div class="who">${esc(profile.name)}</div><div class="meta">${esc(dogSummary())}${profile.allergies.length ? " · 알레르기 " + esc(profile.allergies.join(", ")) : ""}</div></div></button>
+      ${usingSec()}
       <section class="sec"><h2>새로 등록된 제품 <span>${PRODS.length}개</span></h2><div style="display:flex;flex-direction:column;gap:10px">${PRODS.slice().reverse().map((p) => productCard(p)).join("")}</div></section>
       <div class="note"><span>ⓘ</span><span>위험 등급은 공개 자료로 매긴 강낭콩 1차 등급이고, 수의사 확인 전이에요. <a href="#rules" class="lnk">등급 기준</a></span></div>`;
   }
@@ -244,6 +258,7 @@ async function product(id, refresh = true) {
       : `<div class="card" style="padding:14px"><div style="font-weight:600">아직 리뷰가 없어요</div><div class="brand">써보셨다면 첫 리뷰를 남겨주세요</div></div>`}
     <button class="btn" style="margin-top:12px" data-go="#r-${id}">리뷰 쓰기</button>
     ${ONLINE ? "" : '<div class="brand" style="margin-top:6px;text-align:center">체험 모드라 리뷰는 이 기기에만 저장돼요</div>'}</section>
+   <button class="btn ${(profile.using || []).includes(id) ? "ghost" : ""}" id="useBtn">${(profile.using || []).includes(id) ? `✓ ${esc(ga(profile.name))} 쓰는 중 · 해제` : `${esc(ga(profile.name))} 지금 쓰는 중`}</button>
    <button class="btn ghost" id="toCompare">다른 제품과 비교하기</button>
   </div>`;
   bindGo();
@@ -253,6 +268,7 @@ async function product(id, refresh = true) {
   document.querySelectorAll("[data-role]").forEach((b) => (b.onclick = () => { roleFilter = b.dataset.role; const y = scrollY; product(id, false); scrollTo(0, y); }));
   document.querySelectorAll("[data-pc]").forEach((b) => (b.onclick = () => { roleFilter = roleFilter === b.dataset.pc ? "전체" : b.dataset.pc; showList = true; product(id, false); const l = document.querySelector(".ilist"); if (l) { l.scrollIntoView({ block:"start" }); scrollBy(0, -130); } }));
   document.querySelectorAll("[data-delrev]").forEach((b) => (b.onclick = () => deleteReview(b, id)));
+  $("#useBtn").onclick = () => { const u = profile.using || (profile.using = []); const on = u.includes(id); profile.using = on ? u.filter((x) => x !== id) : [...u, id]; saveProfile(); toast(on ? "쓰는 제품에서 뺐어요." : "우리 아이가 쓰는 제품에 담았어요."); const y = scrollY; product(id, false); scrollTo(0, y); };
   $("#toCompare").onclick = () => { cmpSel = [id, cmpSel.find((x) => x !== id) || PRODS.find((x) => x.id !== id)?.id]; location.hash = "#compare"; };
 }
 
@@ -427,9 +443,10 @@ function bindLogin() {
 }
 
 // ---------- 화면: 우리 아이 ----------
-let avq = "";
+let avq = "", usq = "";
 function profileView() {
   setTop("우리 아이", false);
+  const uq = usq.trim().toLowerCase(), ucand = uq ? PRODS.filter((p) => !(profile.using || []).includes(p.id) && (p.brand + " " + p.name).toLowerCase().includes(uq)).slice(0, 8) : [];
   const cand = avq.trim() ? Object.entries(ING).filter(([id, g]) => !profile.avoid.includes(id) && [g.ko, g.en, g.alias].join(" ").toLowerCase().includes(avq.trim().toLowerCase())).slice(0, 8) : [];
   const account = !ONLINE ? `<div class="note"><span>ⓘ</span><span>체험 모드예요. 프로필과 리뷰는 이 기기에만 저장돼요.${window.__kbError ? `<br><small>연결 오류: ${esc(window.__kbError)}</small>` : ""}</span></div>`
     : user ? `<div class="card" style="padding:12px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div style="min-width:0"><div class="brand">로그인됨</div><div style="font-size:14px;overflow-wrap:anywhere">${esc(user.email)}</div></div><button class="chip" id="logout">로그아웃</button></div>`
@@ -442,12 +459,15 @@ function profileView() {
    <div class="cmp"><div class="field"><label for="pb">견종</label><select id="pb">${BREEDS.map((b) => `<option ${b === profile.breed ? "selected" : ""}>${b}</option>`).join("")}</select></div><div class="field"><label for="pa">나이 (살)</label><input id="pa" type="number" min="0" max="25" value="${profile.age}"></div></div>
    <section class="sec"><h2>피부·털 고민 <span>여러 개 선택</span></h2><div class="chips">${CONCERNS.map((c) => `<button class="chip" data-c="${c}" aria-pressed="${profile.concerns.includes(c)}">${c}</button>`).join("")}</div></section>
    <section class="sec"><h2>알레르기·민감 반응 <span>여러 개 선택</span></h2><div class="chips">${ALLERGY.map((a) => `<button class="chip" data-al="${a}" aria-pressed="${profile.allergies.includes(a)}">${a}</button>`).join("")}</div><div class="brand" style="margin-top:6px">고르면 해당 성분이 들어간 제품은 '피하는 게 좋아요'로 표시돼요</div></section>
+   ${usingSec(true)}
+   <label class="search" for="usq" style="margin-top:-6px"><input id="usq" type="search" placeholder="쓰는 제품 찾기: 브랜드나 제품명" value="${esc(usq)}" autocomplete="off"></label>
+   ${ucand.length ? `<ul class="ilist" style="margin-top:-6px">${ucand.map((p) => `<li><button class="irow" data-use="${p.id}"><div class="ibody"><div class="iname">${esc(p.brand)} ${esc(p.name)}</div><div class="ilabel">${esc(p.cat)}</div></div><span class="rtag">+ 추가</span></button></li>`).join("")}</ul>` : ""}
    <section class="sec"><h2>피하는 성분 <span>${profile.avoid.length}개</span></h2>
     <div class="chips" style="margin-bottom:10px">${profile.avoid.map((id) => `<button class="chip" data-rm="${id}" aria-pressed="true">${esc(ING[id]?.ko || id)} ✕</button>`).join("") || '<span class="brand">아직 없어요. 성분을 검색해서 추가하면 제품에서 바로 표시돼요.</span>'}</div>
     <label class="search" for="avq"><input id="avq" type="search" placeholder="예: 향료, 코카마이드" value="${esc(avq)}" autocomplete="off"></label>
     ${cand.length ? `<ul class="ilist" style="margin-top:8px">${cand.map(([id, g]) => `<li><button class="irow" data-add="${id}"><div class="ibody"><div class="iname">${esc(g.ko)}</div><div class="ilabel">${esc(g.alias || g.en)}</div></div><span class="rtag">추가 ＋</span></button></li>`).join("")}</ul>` : ""}</section>
    <a class="btn ghost" href="#request">제품 등록 요청 · 내 요청 보기</a>
-   <p class="foot"><a href="#rules" class="lnk">등급 기준</a> · 사진은 이 기기에만 저장돼요</p></div>`;
+   <p class="foot"><a href="#rules" class="lnk">등급 기준</a></p></div>`;
   bindLogin();
   const lo = $("#logout"); if (lo) lo.onclick = async () => { await sb.auth.signOut(); toast("로그아웃했어요."); };
   const rerender = () => { const y = scrollY; profileView(); scrollTo(0, y); };
@@ -460,6 +480,9 @@ function profileView() {
   document.querySelectorAll("[data-al]").forEach((b) => (b.onclick = () => { const a = b.dataset.al; profile.allergies = profile.allergies.includes(a) ? profile.allergies.filter((x) => x !== a) : [...profile.allergies, a]; saveProfile(); rerender(); }));
   document.querySelectorAll("[data-rm]").forEach((b) => (b.onclick = () => { profile.avoid = profile.avoid.filter((x) => x !== b.dataset.rm); saveProfile(); rerender(); }));
   document.querySelectorAll("[data-add]").forEach((b) => (b.onclick = () => { profile.avoid.push(b.dataset.add); avq = ""; saveProfile(); rerender(); }));
+  document.querySelectorAll("[data-use]").forEach((b) => (b.onclick = () => { profile.using = [...(profile.using || []), b.dataset.use]; usq = ""; saveProfile(); rerender(); }));
+  document.querySelectorAll("[data-unuse]").forEach((b) => (b.onclick = (e) => { e.stopPropagation(); profile.using = (profile.using || []).filter((x) => x !== b.dataset.unuse); saveProfile(); rerender(); }));
+  $("#usq").addEventListener("input", (e) => { usq = e.target.value; const pos = e.target.selectionStart; rerender(); const n = $("#usq"); n.focus(); try { n.setSelectionRange(pos, pos); } catch {} });
   $("#avq").addEventListener("input", (e) => { avq = e.target.value; const pos = e.target.selectionStart; rerender(); const n = $("#avq"); n.focus(); try { n.setSelectionRange(pos, pos); } catch {} });
 }
 function resizeImage(file, max, square) {
