@@ -142,7 +142,7 @@ function stats(p) {
 }
 function fit(p) {
   const s = stats(p), G = p.items.map(([id]) => ({ id, g:ING[id] })).filter((x) => x.g), nm = (a) => a.map((x) => x.g.ko).join(", ");
-  const avoid = [], caution = [], good = [], c = s.cats, C = profile.concerns, hasF = !!s.roles["향료"], n = (k) => c[k] || 0;
+  const avoid = [], caution = [], good = [], c = s.cats, C = profile.concerns, hasF = !!(s.roles["향료"] || s.roles["에센셜오일"]), n = (k) => c[k] || 0;
   const av = G.filter((x) => profile.avoid.includes(x.id)); if (av.length) avoid.push(`피하는 성분으로 등록한 ${nm(av)}`);
   for (const a of profile.allergies) { const h = G.filter((x) => x.g.alg === a); if (h.length) avoid.push(`${a} 알레르기: ${nm(h)}`); }
   const hi = G.filter((x) => x.g.status === "높은 위험"); if (hi.length) avoid.push(`높은 위험 성분: ${nm(hi)}`);
@@ -205,7 +205,7 @@ function productCard(p, plain) {
     <div class="pinfo"><div class="brand">${esc(p.brand)} · ${esc(p.cat)}</div>
     <div class="pname">${esc(p.name)}</div>
     <div class="price">${p.price ? `<b>${won(p.price)}</b> ` : ""}<small>${volOf(p) ? esc(volOf(p)) + " · " : ""}${p.price ? "참고 가격" : "가격 확인 중"}</small>${avg ? ` <small style="color:#D9706B">${paw(true, 14)} ${avg} (${RATINGS[p.id].length})</small>` : ""}</div>
-    <div class="tags">${fitChip(p)}<span class="tag">성분 ${s.n}개</span>${s.roles["향료"] ? '<span class="tag">향료 포함</span>' : partial(p) ? '<span class="tag">주요 성분만 공개</span>' : '<span class="tag">무향</span>'}</div>
+    <div class="tags">${fitChip(p)}<span class="tag">성분 ${s.n}개</span>${(s.roles["향료"] || s.roles["에센셜오일"]) ? '<span class="tag">향료 포함</span>' : partial(p) ? '<span class="tag">주요 성분만 공개</span>' : '<span class="tag">무향</span>'}</div>
     ${minibar(s)}</div></button>`;
 }
 function bindGo(root = document) { root.querySelectorAll("[data-go]").forEach((b) => (b.onclick = () => (location.hash = b.dataset.go))); }
@@ -257,7 +257,7 @@ async function product(id, refresh = true) {
     ${grp("피해야 할 점", f.avoid, "--risk-high")}${grp("주의할 점", f.caution, "--risk-mid")}${grp("도움이 되는 점", f.good, "--risk-low")}
     ${!f.avoid.length && !f.caution.length && !f.good.length ? `<div class="brand" style="font-size:13px">우리 아이 프로필에 피부 고민이나 알레르기를 등록하면 더 자세히 알려드려요.</div>` : ""}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="brand" style="font-size:12px">성분 기준 참고 정보예요. 피부 증상이 있으면 수의사와 상담하세요.</span><a href="#profile" class="lnk" style="font-size:12.5px">프로필 수정</a></div></div>
-   <div class="facts"><button class="fact" id="allIng" style="cursor:pointer"><b>${s.n}</b><span>${partial(p) ? "공개 성분 보기" : "전성분 보기"} ›</span></button><div class="fact"><b>${s.roles["세정제"] || 0}</b><span>세정제</span></div><div class="fact"><b>${s.roles["보존료"] || 0}</b><span>보존료</span></div><div class="fact"><b>${s.roles["향료"] ? "있음" : partial(p) ? "모름" : "없음"}</b><span>향료</span></div></div>
+   <div class="facts"><button class="fact" id="allIng" style="cursor:pointer"><b>${s.n}</b><span>${partial(p) ? "공개 성분 보기" : "전성분 보기"} ›</span></button><div class="fact"><b>${s.roles["세정제"] || 0}</b><span>세정제</span></div><div class="fact"><b>${s.roles["보존료"] || 0}</b><span>보존료</span></div><div class="fact"><b>${(s.roles["향료"] || s.roles["에센셜오일"]) ? "있음" : partial(p) ? "모름" : "없음"}</b><span>향료</span></div></div>
    ${partial(p) ? `<div class="note" style="background:var(--warn-soft)"><span>!</span><span>이 제품은 전성분이 아니라 <b>주요 성분 ${s.n}개만</b> 공개돼 있어요. 아래 정보는 공개된 성분만으로 본 거예요.</span></div>` : ""}
    <section class="sec"><h2>${partial(p) ? "공개된 성분 구성" : "성분 구성"}</h2>
     <div class="rsum"><b>${s.n}개</b><span>중 ${(s.risk["중간 위험"] || 0) + (s.risk["높은 위험"] || 0)}개가 중간·높은 위험이에요</span></div>
