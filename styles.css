@@ -1,10 +1,10 @@
-/* 강낭콩: 차콜 + 하늘색 포인트. 위험 등급은 초록/노랑/빨강/회색, 목적 막대는 파랑 한 색 */
+/* 강낭콩: 차콜 + 하늘색 포인트. 위험 등급은 팜/노랑/상그리아/시브리즈, 목적 막대는 여러 색 유지 */
 :root{
   --bg:#F4F6F8; --surface:#FFFFFF; --sunk:#F2F4F6; --ink:#191F28; --muted:#6B7684; --line:#E5E8EB;
   --bean:#D9483B; --bean-soft:#FBE9E7; --sky:#8ACCEB; --sky-soft:#EAF4FB; --accent:#1F6FB2;
   --leaf:#2F7D4F; --leaf-soft:#E6F2EA; --review:#4E5968; --review-soft:#EEF1F4; --warn:#9A6700; --warn-soft:#FDF3DC;
-  --r1:#4A90C8; --r2:#4A90C8; --r3:#4A90C8; --r4:#4A90C8; --r5:#4A90C8; --r6:#4A90C8; --r7:#4A90C8; --r8:#4A90C8; --r9:#4A90C8; --r10:#4A90C8;
-  --risk-low:#3C8D5C; --risk-mid:#E3A008; --risk-high:#D9483B; --risk-none:#C9CED6;
+  --r1:#5B9BC9; --r2:#E36559; --r3:#F9E4AE; --r4:#F4CC52; --r5:#8FB07A; --r6:#94BEBB; --r7:#E89C73; --r8:#D3DADE; --r9:#F2A6A3; --r10:#C0B05B;
+  --risk-low:#657652; --risk-mid:#F4CC52; --risk-high:#E36559; --risk-none:#E5E9EB;
   --display:"Pretendard Variable",Pretendard,"IBM Plex Sans KR",system-ui,sans-serif;
   --body:"Pretendard Variable",Pretendard,"IBM Plex Sans KR",system-ui,-apple-system,"Apple SD Gothic Neo","Malgun Gothic",sans-serif;
 }
@@ -12,8 +12,7 @@
   --bg:#101214; --surface:#17191C; --sunk:#202327; --ink:#E9ECEF; --muted:#A0A8B2; --line:#2C3035;
   --bean:#EF6A5E; --bean-soft:#3A2220; --sky-soft:#18293A; --accent:#7DB8E8; --leaf:#6FBF8C; --leaf-soft:#1C3024;
   --review:#B0B8C1; --review-soft:#262A30; --warn:#E8B04A; --warn-soft:#3A2E16;
-  --r1:#6FAEE0; --r2:#6FAEE0; --r3:#6FAEE0; --r4:#6FAEE0; --r5:#6FAEE0; --r6:#6FAEE0; --r7:#6FAEE0; --r8:#6FAEE0; --r9:#6FAEE0; --r10:#6FAEE0;
-  --risk-none:#4E5968; color-scheme:dark}}
+  color-scheme:dark}}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0}
 body{background:var(--bg);color:var(--ink);font-family:var(--body);font-size:15px;line-height:1.55;-webkit-tap-highlight-color:transparent}
