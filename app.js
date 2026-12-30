@@ -38,7 +38,8 @@ const PURPOSES = [["피부 보습","--r1"],["수분 증발 차단","--r6"],["피
 const CONCERNS = ["건성","지성","가려움","알레르기","눈물자국","비듬"];
 const ALLERGY = ["향료","식물 추출물","견과류 오일","동물성 단백질","콩 단백질","보존료"];
 const BREEDS = ["비숑 프리제","말티즈","푸들","포메라니안","시츄","치와와","골든 리트리버","믹스","기타"];
-const VERDICT = { avoid:["피하는 게 좋아요","--risk-high"], check:["확인이 필요해요","--risk-mid"], good:["잘 맞을 것 같아요","--risk-low"] };
+const VERDICT = { avoid:["피하는 게 좋아요","--risk-high"], check:["확인이 필요해요","--risk-mid"], good:["잘 맞을 것 같아요","--risk-low"], unknown:["전성분 미공개","--risk-none"] };
+const partial = (p) => p.disc && p.disc !== "공개";
 const RQ = { "샴푸":[["period","사용 기간",["1주 미만","1~4주","1~3개월","3개월 이상"]],["skin","피부 반응",["좋아짐","변화 없음","나빠짐"]],["scent","향 강도",["약함","보통","강함"]],["lather","거품·헹굼",["쉬움","보통","어려움"]],["coat","털 상태",["엉킴 줄어듦","윤기","변화 없음","푸석해짐"]],["again","재구매 의사",["있음","고민 중","없음"]]],
   "물티슈":[["period","사용 기간",["1주 미만","1~4주","1~3개월","3개월 이상"]],["skin","피부 반응",["좋아짐","변화 없음","나빠짐"]],["scent","향 강도",["없음","약함","보통","강함"]],["wet","촉촉함",["건조함","적당함","너무 젖음"]],["thick","두께",["얇음","적당함","두꺼움"]],["again","재구매 의사",["있음","고민 중","없음"]]] };
 const RATE = ["","별로예요","아쉬워요","괜찮아요","좋아요","최고예요"];
@@ -108,7 +109,7 @@ async function loadOnline() {
   if (err) throw err;
   ING = {};
   for (const r of i.data) ING[r.id] = { ko:r.name_ko, en:r.name_en || "", alias:r.aliases || "", role:r.role || "기타", status:r.risk_grade || "등급 미정", level:r.evidence_level || "", src:r.source_url || "", why:r.risk_reason || "", purpose:r.purpose || "", cats:r.purpose_cats || [], alg:r.allergy_group || "", note:r.note || "" };
-  PRODS = p.data.map((r) => ({ id:r.id, brand:r.brand, name:r.name, cat:r.category, vol:r.volume || "", price:r.ref_price, barcode:r.barcode || "", cls:r.classification || "", claims:r.claims || "", target:r.target || "", items:[], prices:[] }));
+  PRODS = p.data.map((r) => ({ id:r.id, brand:r.brand, name:r.name, cat:r.category, vol:r.volume || "", price:r.ref_price, barcode:r.barcode || "", cls:r.classification || "", claims:r.claims || "", target:r.target || "", disc:r.disclosure || "공개", items:[], prices:[] }));
   const pm = Object.fromEntries(PRODS.map((x) => [x.id, x]));
   for (const r of pi.data) pm[r.product_id]?.items.push([r.ingredient_id, r.label_name]);
   for (const r of pp.data) pm[r.product_id]?.prices.push({ src:r.seller, price:r.price, date:r.checked_at || "", link:r.link || "" });
@@ -157,7 +158,8 @@ function fit(p) {
   const mg = {}, order = [];
   for (const t of caution) { const i = t.indexOf(": "); const k = i > 0 ? t.slice(i + 2) : t, who = i > 0 ? t.slice(0, i) : ""; if (!mg[k]) { mg[k] = []; order.push(k); } if (who) mg[k].push(who); }
   const caution2 = order.map((k) => mg[k].length ? `${k} (${mg[k].join("·")})` : k);
-  return { v: avoid.length ? "avoid" : caution2.length ? "check" : "good", avoid, caution:caution2, good };
+  if (partial(p)) caution2.unshift("주요 성분만 공개된 제품이라 정확하게 판정할 수 없어요");
+  return { v: avoid.length ? "avoid" : partial(p) ? "unknown" : caution2.length ? "check" : "good", avoid, caution:caution2, good };
 }
 const avgRating = (pid) => { const a = RATINGS[pid] || []; return a.length ? (a.reduce((t, x) => t + x, 0) / a.length).toFixed(1) : null; };
 
@@ -180,6 +182,22 @@ function usingSec(edit) {
     ${bad.length ? `<div class="note" style="margin-bottom:10px;background:color-mix(in srgb,var(--risk-high) 14%,var(--surface))"><span>!</span><span>${bad.map((p) => esc(p.name)).join(", ")}에 ${esc(profile.name)}에게 피하는 게 좋은 성분이 있어요.</span></div>` : ""}
     <div style="display:flex;flex-direction:column;gap:10px">${L.map((p) => edit ? `<div style="position:relative">${productCard(p)}<button class="chip" data-unuse="${p.id}" style="position:absolute;top:10px;right:10px">빼기</button></div>` : productCard(p)).join("") || '<span class="brand">아직 없어요. 제품 화면에서 \'지금 쓰는 중\'을 누르거나 아래에서 찾아 추가하세요.</span>'}</div></section>`;
 }
+const RANK = { good:0, check:1, avoid:2, unknown:3 };
+const riskN = (p) => { const s = stats(p); return (s.risk["중간 위험"] || 0) + (s.risk["높은 위험"] || 0) * 3; };
+function alternatives(p) {
+  const v = fit(p).v; if (v === "good") return [];
+  return PRODS.filter((x) => x.id !== p.id && x.cat === p.cat && !partial(x)).map((x) => ({ x, r:RANK[fit(x).v], n:riskN(x) }))
+    .filter((o) => o.r < Math.min(RANK[v], 2)).sort((a, b) => a.r - b.r || a.n - b.n).slice(0, 3).map((o) => o.x);
+}
+function twins(p) {
+  const A = new Set(p.items.map(([i]) => i)); if (A.size < 4 || partial(p)) return [];
+  return PRODS.filter((x) => x.id !== p.id && !partial(x)).map((x) => {
+    const B = new Set(x.items.map(([i]) => i));
+    const only = [...B].filter((i) => !A.has(i)), miss = [...A].filter((i) => !B.has(i));
+    return { x, d:only.length + miss.length, only, miss };
+  }).filter((o) => o.d <= 2).sort((a, b) => a.d - b.d);
+}
+const nmList = (ids) => ids.map((i) => ING[i]?.ko || i).join(", ");
 function productCard(p, plain) {
   const s = stats(p), avg = avgRating(p.id);
   return `<button class="${plain ? "" : "card "}pcard" data-go="#p-${p.id}">
@@ -240,7 +258,8 @@ async function product(id, refresh = true) {
     ${!f.avoid.length && !f.caution.length && !f.good.length ? `<div class="brand" style="font-size:13px">우리 아이 프로필에 피부 고민이나 알레르기를 등록하면 더 자세히 알려드려요.</div>` : ""}
     <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap"><span class="brand" style="font-size:12px">성분 기준 참고 정보예요. 피부 증상이 있으면 수의사와 상담하세요.</span><a href="#profile" class="lnk" style="font-size:12.5px">프로필 수정</a></div></div>
    <div class="facts"><button class="fact" id="allIng" style="cursor:pointer"><b>${s.n}</b><span>전성분 보기 ›</span></button><div class="fact"><b>${s.roles["세정제"] || 0}</b><span>세정제</span></div><div class="fact"><b>${s.roles["보존료"] || 0}</b><span>보존료</span></div><div class="fact"><b>${s.roles["향료"] ? "있음" : "없음"}</b><span>향료</span></div></div>
-   <section class="sec"><h2>성분 구성</h2>
+   ${partial(p) ? `<div class="note" style="background:var(--warn-soft)"><span>!</span><span>이 제품은 전성분이 아니라 <b>주요 성분 ${s.n}개만</b> 공개돼 있어요. 아래 정보는 공개된 성분만으로 본 거예요.</span></div>` : ""}
+   <section class="sec"><h2>${partial(p) ? "공개된 성분 구성" : "성분 구성"}</h2>
     <div class="rsum"><b>${s.n}개</b><span>중 ${(s.risk["중간 위험"] || 0) + (s.risk["높은 위험"] || 0)}개가 중간·높은 위험이에요</span></div>
     <div class="bar" role="img" aria-label="위험도 구성">${RISKS.filter((r) => s.risk[r]).map((r) => `<i style="flex:${s.risk[r]};background:${riskVar(r)}"></i>`).join("")}</div>
     <div class="rleg">${RISKS.map((r) => `<div><b>${s.risk[r] || 0}</b><span><i class="dot" style="width:8px;height:8px;background:${riskVar(r)}"></i>${r}</span></div>`).join("")}</div>
@@ -253,6 +272,8 @@ async function product(id, refresh = true) {
     <div class="chips" style="margin-bottom:10px">${["전체", ...pcats.map((x) => x[0])].map((r) => `<button class="chip" aria-pressed="${r === roleFilter}" data-role="${r}">${r}${r === "전체" ? "" : " " + s.cats[r]}</button>`).join("")}</div>
     <ul class="ilist">${items.map((x) => `<li><button class="irow ${profile.avoid.includes(x.iid) ? "avoid" : ""}" data-go="#i-${x.iid}"><span class="ord">${x.k}</span><div class="ibody"><div class="iname">${esc(x.g?.ko || x.lab)}</div>${x.g?.purpose ? `<div class="ipur">${esc(x.g.purpose)}</div>` : ""}${x.g && x.lab && x.lab !== x.g.ko ? `<div class="ilabel">라벨 표기: ${esc(x.lab)}</div>` : ""}</div>${riskTag(x.g?.status)}</button></li>`).join("")}</ul>`
     : `<button class="btn ghost" id="allIng2">전성분 ${s.n}개 보기 ›</button>`}</section>
+   ${(() => { const A = alternatives(p); return A.length ? `<section class="sec"><h2>대신 이런 제품은 어때요?</h2><div class="brand" style="margin:-4px 0 10px">같은 ${esc(p.cat)} 중에 ${esc(profile.name)}에게 더 잘 맞을 것 같은 제품이에요</div><div style="display:flex;flex-direction:column;gap:10px">${A.map((x) => productCard(x)).join("")}</div></section>` : ""; })()}
+   ${(() => { const T = twins(p); return T.length ? `<section class="sec"><h2>성분이 같은 제품 <span>${T.length}개</span></h2><div class="brand" style="margin:-4px 0 10px">브랜드는 달라도 전성분이 같거나 거의 같아요. 가격을 비교해 보세요</div><div style="display:flex;flex-direction:column;gap:10px">${T.map((o) => `<div>${productCard(o.x)}<div class="brand" style="margin:6px 4px 0;font-size:12.5px">${o.d === 0 ? "전성분이 똑같아요" : `${o.d}개만 달라요${o.only.length ? ` · 이 제품에만: ${esc(nmList(o.only))}` : ""}${o.miss.length ? ` · 이 제품엔 없음: ${esc(nmList(o.miss))}` : ""}`}</div></div>`).join("")}</div></section>` : ""; })()}
    <section class="sec" id="revsec"><h2>리뷰 <span>${(RATINGS[id] || []).length}개</span></h2>
     ${revs.length ? `<div class="rsum"><b>${paw(true, 22)} ${avgRating(id)}</b><span>리뷰 ${revs.length}개 평균</span></div><div style="display:flex;flex-direction:column;gap:10px">${revs.map((r) => reviewCard(r, id)).join("")}</div>`
       : `<div class="card" style="padding:14px"><div style="font-weight:600">아직 리뷰가 없어요</div><div class="brand">써보셨다면 첫 리뷰를 남겨주세요</div></div>`}
